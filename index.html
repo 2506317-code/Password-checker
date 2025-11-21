@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Secure & Accessible Password Vault Builder</title>
+    <style>
+        /* --- CSS Styling (Enhanced for Contrast & Focus) --- */
+        body {
+            font-family: 'Roboto', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f0f4f8; 
+            margin: 0;
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
+            width: 480px;
+            max-width: 90%;
+            border: 1px solid #c5d0e0;
+        }
+
+        h2 {
+            text-align: center;
+            color: #1a237e; 
+            margin-bottom: 30px;
+            font-size: 2.2em;
+        }
+
+        /* --- Input & Button Styling --- */
+        .input-group {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        #passwordInput {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #5c6bc0;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1.1em;
+            padding-right: 50px; /* Space for the toggle button */
+        }
+
+        #passwordInput:focus {
+            border-color: #3f51b5;
+            box-shadow: 0 0 0 4px rgba(63, 81, 181, 0.3);
+            outline: none;
+        }
+        
+        #toggle-visibility {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #3f51b5;
+            font-size: 1.2em;
+            padding: 5px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        #toggle-visibility:hover, #toggle-visibility:focus {
+            background-color: #e8eaf6;
+            outline: none;
+        }
+
+        /* --- Strength Meter Accessibility --- */
+        #strength-label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        #strength-bar {
+            height: 15px;
+            background-color: #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #ccc;
+        }
+
+        #strength-indicator {
+            height: 100%;
+            width: 0;
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+
+        /* --- Feedback Section --- */
+        #detailed-feedback {
+            list-style: none;
+            padding: 0;
+            margin-top: 20px;
+        }
+
+        #detailed-feedback li {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            line-height: 1.4;
+            padding-left: 5px;
+        }
+        
+        .check-icon {
+            margin-right: 12px;
+            font-size: 1.3em;
+            width: 25px;
+            flex-shrink: 0;
+            text-align: center;
+        }
+        
+        /* High-contrast colors for status */
+        .failed { color: #b71c1c; }
+        .passed { color: #1b5e20; }
+        .warning { color: #f9a825; } /* Orange for common password warning */
+        .failed .check-icon { color: #d32f2f; }
+        .passed .check-icon { color: #388e3c; }
+        .warning .check-icon { color: #fbc02d; }
+
+        /* Strength Bar Colors */
+        .weak { background-color: #ff5252; }
+        .medium { background-color: #ffc107; }
+        .strong { background-color: #4caf50; }
+        .excellent { background-color: #2196f3; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🛡️ Password Vault Builder</h2>
+        
+        <div class="input-group">
+            <label for="passwordInput" id="passwordLabel" style="font-weight: bold; display: block; margin-bottom: 5px;">Your Passphrase:</label>
+            <input 
+                type="password" 
+                id="passwordInput" 
+                placeholder="Enter your memorable secret phrase..."
+                aria-labelledby="passwordLabel" 
+                aria-describedby="strength-text detailed-feedback"
+                autocomplete="new-password" 
+                autocorrect="off" 
+                spellcheck="false"
+            >
+            <button id="toggle-visibility" type="button" aria-label="Toggle password visibility">
+                👁️ </button>
+        </div>
+
+        <div id="strength-bar-container">
+            <label id="strength-label">Password Strength:</label>
+            <p id="strength-text" role="status" aria-live="polite" style="text-align: center; margin-bottom: 5px; font-weight: bold; min-height: 1.2em;">
+                <span class="failed">Start typing...</span>
+            </p>
+            <div id="strength-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                <div id="strength-indicator"></div>
+            </div>
+        </div>
+        
+        <p id="common-password-warning" role="alert" aria-live="assertive" class="warning" style="display: none; text-align: center; font-weight: bold;">
+            ⚠️ WARNING: This password is very common. Do NOT use it!
+        </p>
+
+        <h3>📋 Security Checklist:</h3>
+        <ul id="detailed-feedback" role="list">
+            <li id="rule-length" class="failed">
+                <span class="check-icon" aria-hidden="true">❌</span> <span class="rule-text">Minimum 14 characters (recommended).</span>
+            </li>
+            <li id="rule-lower" class="failed">
+                <span class="check-icon" aria-hidden="true">❌</span> <span class="rule-text">At least one lowercase letter (a-z).</span>
+            </li>
+            <li id="rule-upper" class="failed">
+                <span class="check-icon" aria-hidden="true">❌</span> <span class="rule-text">At least one uppercase letter (A-Z).</span>
+            </li>
+            <li id="rule-number" class="failed">
+                <span class="check-icon" aria-hidden="true">❌</span> <span class="rule-text">At least one number (0-9).</span>
+            </li>
+            <li id="rule-special" class="failed">
+                <span class="check-icon" aria-hidden="true">❌</span> <span class="rule-text">At least one symbol or special character.</span>
+            </li>
+        </ul>
+    </div>
+
+    <script>
+        // --- JavaScript Logic (Advanced & A11y) ---
+        const passwordInput = document.getElementById('passwordInput');
+        const strengthIndicator = document.getElementById('strength-indicator');
+        const strengthBar = document.getElementById('strength-bar');
+        const strengthTextDisplay = document.getElementById('strength-text').querySelector('span');
+        const toggleButton = document.getElementById('toggle-visibility');
+        const commonWarning = document.getElementById('common-password-warning');
+        
+        // List of the top 10 most common/leaked passwords (for demonstration)
+        const commonPasswords = ["password", "123456", "qwerty", "111111", "admin", "welcome", "secret", "qazwsx", "asdfgh", "zxcvbn"];
+        
+        // Map rules to their HTML elements
+        const rules = {
+            length: document.getElementById('rule-length'),
+            lower: document.getElementById('rule-lower'),
+            upper: document.getElementById('rule-upper'),
+            number: document.getElementById('rule-number'),
+            special: document.getElementById('rule-special')
+        };
+
+        passwordInput.addEventListener('input', checkPasswordStrength);
+        toggleButton.addEventListener('click', togglePasswordVisibility);
+
+        function updateRule(rule, passes, text) {
+            const icon = passes ? '✔️' : '❌';
+            const statusClass = passes ? 'passed' : 'failed';
+            rule.className = statusClass;
+            rule.querySelector('.check-icon').textContent = icon;
+            rule.querySelector('.rule-text').textContent = text;
+            // Update ARIA label for screen readers
+            rule.setAttribute('aria-label', `${passes ? 'Passed' : 'Failed'}: ${text}`);
+        }
+
+        function togglePasswordVisibility() {
+            const isPassword = passwordInput.type === 'password';
+            passwordInput.type = isPassword ? 'text' : 'password';
+            toggleButton.textContent = isPassword ? '🔒' : '👁️';
+            toggleButton.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+            passwordInput.focus(); // Keep focus on the input after toggle
+        }
+
+        function checkPasswordStrength() {
+            const password = passwordInput.value;
+            let score = 0;
+            let width = 0;
+            let strengthText = '';
+            let textClass = '';
+            
+            // Reset common password warning
+            commonWarning.style.display = 'none';
+            strengthIndicator.className = '';
+            strengthBar.setAttribute('aria-valuenow', '0');
+
+            if (password.length === 0) {
+                strengthIndicator.style.width = '0%';
+                strengthTextDisplay.textContent = 'Start typing...';
+                strengthTextDisplay.className = 'failed';
+                Object.values(rules).forEach(rule => rule.className = 'failed');
+                return;
+            }
+
+            // FEATURE: Check for common passwords
+            if (commonPasswords.includes(password.toLowerCase())) {
+                commonWarning.style.display = 'block';
+                strengthIndicator.style.width = '10%';
+                strengthTextDisplay.textContent = 'Critically Weak!';
+                strengthTextDisplay.className = 'warning';
+                strengthIndicator.classList.add('weak');
+                strengthBar.setAttribute('aria-valuenow', '10');
+                // The checklist still updates, but the score is overridden by the warning.
+            }
+            
+            // --- Criteria Checks & Scoring ---
+            const isLong = password.length >= 14; 
+            const hasLower = /[a-z]/.test(password);
+            const hasUpper = /[A-Z]/.test(password);
+            const hasNumber = /[0-9]/.test(password);
+            const hasSpecial = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password);
+
+            // Update Rules UI
+            updateRule(rules.length, isLong, `Minimum 14 characters (Current: ${password.length})`);
+            updateRule(rules.lower, hasLower, `At least one lowercase letter (a-z).`);
+            updateRule(rules.upper, hasUpper, `At least one uppercase letter (A-Z).`);
+            updateRule(rules.number, hasNumber, `At least one number (0-9).`);
+            updateRule(rules.special, hasSpecial, `At least one symbol or special character.`);
+
+            // Calculate Score (0-5 initial)
+            if (isLong) score += 1;
+            if (hasLower) score += 1;
+            if (hasUpper) score += 1;
+            if (hasNumber) score += 1;
+            if (hasSpecial) score += 1;
+
+            // Boost for complexity and length (Max score 8)
+            if (password.length > 18) score += 1; 
+            if (score === 5 && password.length > 14) score += 1; // Bonus for meeting all criteria and long length
+            if (password.length > 25) score += 1; 
+
+            // Only apply score logic if not a common password
+            if (commonWarning.style.display === 'none') {
+                if (score <= 2) {
+                    width = 33;
+                    strengthText = 'Weak';
+                    textClass = 'failed';
+                    strengthIndicator.classList.add('weak');
+                } else if (score <= 4) {
+                    width = 66;
+                    strengthText = 'Good';
+                    textClass = 'medium';
+                    strengthIndicator.classList.add('medium');
+                } else if (score <= 6) {
+                    width = 85;
+                    strengthText = 'Strong';
+                    textClass = 'strong';
+                    strengthIndicator.classList.add('strong');
+                } else {
+                    width = 100;
+                    strengthText = 'Excellent (Vault Grade)';
+                    textClass = 'excellent';
+                    strengthIndicator.classList.add('excellent');
+                }
+
+                // Update Indicator and ARIA
+                strengthIndicator.style.width = width + '%';
+                strengthBar.setAttribute('aria-valuenow', width);
+                strengthTextDisplay.textContent = strengthText;
+                strengthTextDisplay.className = textClass;
+            }
+        }
+    </script>
+</body>
+</html>
